@@ -1,0 +1,74 @@
+# Names and addresses of the test bed. No secrets here: those live in lab.env.
+# Copy to testbed.yaml and edit.
+
+fabric: fab_8dec
+
+# Every east-west (compute) leaf of the fabric. The suite asserts per leaf and never
+# assumes a leaf count.
+leaves:
+  - { hostname: leaf-p0-su00-r0, mgmt: 192.168.122.7 }
+  - { hostname: leaf-p0-su00-r2, mgmt: 192.168.122.12 }
+  - { hostname: leaf-p1-su00-r1, mgmt: 192.168.122.15 }
+  - { hostname: leaf-p1-su00-r3, mgmt: 192.168.122.17 }
+
+radius:
+  address: 192.168.122.1       # as the leaves reach it, in the RADIUS VRF
+  ssh: null                    # null: the script and the restart run on the runner itself
+  rules_file: authorize-fab_8dec   # inside RADIUS_OUTPUT_DIR; defaults to authorize-<fabric>
+
+# GPU servers. Two is the floor (partial release needs a tenant to hold two servers);
+# a third lets a static and a dynamic tenant be bound at the same time, which is what the
+# `needs_three_servers` cases assert.
+#
+# Each server lists one rail per east-west leaf: the leaf, the leaf port, the host interface
+# and the address that rail's gateway has inside a tenant VRF.
+servers:
+  S1:
+    name: su00-rack00-node00
+    ssh: 192.168.122.8
+    rails:
+      - { leaf: leaf-p0-su00-r0, port: swp1, dev: ens4, gateway: 10.1.0.1 }
+      - { leaf: leaf-p0-su00-r2, port: swp1, dev: ens8, gateway: 10.1.1.1 }
+      - { leaf: leaf-p1-su00-r1, port: swp1, dev: ens7, gateway: 10.1.2.1 }
+      - { leaf: leaf-p1-su00-r3, port: swp1, dev: ens3, gateway: 10.1.3.1 }
+  S2:
+    name: su00-rack01-node00
+    ssh: 192.168.122.9
+    rails:
+      - { leaf: leaf-p0-su00-r0, port: swp2, dev: ens4, gateway: 10.1.0.2 }
+      - { leaf: leaf-p0-su00-r2, port: swp2, dev: ens8, gateway: 10.1.1.2 }
+      - { leaf: leaf-p1-su00-r1, port: swp2, dev: ens7, gateway: 10.1.2.2 }
+      - { leaf: leaf-p1-su00-r3, port: swp2, dev: ens3, gateway: 10.1.3.2 }
+# S3: … a third server unlocks the `needs_three_servers` cases
+
+# GPUs per server for this node type, from NodeType.java: hgx_32 and hgx_64 are 8,
+# gb200 and gb300 are 4. A tenant's maxGpusAllowed may not exceed servers x this.
+gpus_per_server: 8
+
+# Optional capabilities. Cases that need one are skipped when it is absent.
+optional:
+  # A leaf port cabled to a server that FM does not configure (executeConfig=no), for E2E-10A.
+  unmanaged_peer_port: null        # e.g. { leaf: leaf-p0-su00-r0, port: swp3 }
+  # A fabric that has frontend/storage leaves, for E2E-2F.
+  north_south_fabric: null
+  # A fabric with a leaf below Cumulus 5.18, for E2E-132.
+  old_nos_fabric: null
+  # Fabrics that must be refused, for E2E-133. Since GFX-6881 the refusal is about east-west
+  # tenancy, not about who owns the fabric: an externally managed fabric with ewTenantAware
+  # null/false, or an ONES-controlled one with ewTenantAware=false. Either answers
+  # EW_NOT_TENANT_AWARE.
+  ew_not_tenant_aware_fabric: null
+  not_deployed_fabric: null
+  # An externally managed fabric with ewTenantAware=true, for E2E-134 and E2E-2H..2K. ONES puts
+  # tenants on its GPU ports per GPU, through POST /tenants/{t}/gpuAllocations, so this is the
+  # only bed on which the second allocation entry point can be exercised.
+  ew_tenant_aware_external_fabric: null
+  # Servers and GPU names on that fabric, for the per-GPU cases. The GPU names are the ones the
+  # UI shows, and they must already be attached to the tenant.
+  external_gpus: null              # e.g. { su: 0, servers: { "hgx-su00-h01": ["gpu0", "gpu1"] } }
+  # Where an asynchronous job may post its webhook, for E2E-50. The suite starts a receiver
+  # on this port and tells ONES to use this URL.
+  webhook: null                    # e.g. { url: "http://192.168.122.1:9099/hook", port: 9099 }
+
+# An address no leaf of this fabric uses, for the RADIUS server in validation-only tests.
+spare_address: 10.99.0.5

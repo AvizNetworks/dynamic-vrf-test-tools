@@ -1,0 +1,14 @@
+# Credentials. Never commit these.
+lab.env
+
+# Site-specific; copy testbed.yaml.example and edit.
+testbed.yaml
+
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+dot1x-e2e.xml
+leafcfg/
+.token
+runs/

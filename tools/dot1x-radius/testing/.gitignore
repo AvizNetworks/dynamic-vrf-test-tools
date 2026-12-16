@@ -1,0 +1,9 @@
+# Credentials: lab.env belongs outside the repo. This is a backstop.
+lab.env
+token.txt
+*secret*
+*password*
+# Test output
+leafcfg/
+transcript.md
+run.md
